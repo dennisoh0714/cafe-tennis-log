@@ -648,14 +648,14 @@ summary:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 
 
 /* Clean square roastery logos, aligned with the original card header. */
-.bean .brandrow.roasterhead{display:flex;flex-direction:row;align-items:center;gap:18px;margin-bottom:18px;min-width:0}
+.bean .brandrow.roasterhead{display:flex;flex-direction:row;align-items:center;gap:18px;margin-bottom:0;min-width:0}
 .bean .roastermark{display:flex;align-items:center;justify-content:center;width:96px;height:96px;aspect-ratio:1;flex:0 0 96px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
 .bean .roastermark .blogo{display:block;width:100%;height:100%;aspect-ratio:1;object-fit:contain;object-position:center;border:0;border-radius:0;background:transparent;box-shadow:none}
 .bean .roastermark .blogo[hidden],.roasterfallback[hidden]{display:none}
 .bean .roasterhead .brand{margin:0;font-size:17px;line-height:1.5;letter-spacing:0;color:var(--ink);font-weight:700;overflow-wrap:anywhere}
 .roasterfallback{font-size:18px;line-height:1.4;font-weight:700;color:var(--sub);text-align:center;overflow-wrap:anywhere}
 @media(max-width:639px){
- .bean .brandrow.roasterhead{gap:14px;margin-bottom:16px}
+ .bean .brandrow.roasterhead{gap:14px;margin-bottom:0}
  .bean .roastermark{width:80px;height:80px;flex-basis:80px}
  .bean .roasterhead .brand{font-size:16px}
 }
@@ -691,6 +691,27 @@ summary:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 @media(max-width:359px){
  .bean .roastermark{width:86.4px;height:86.4px;flex-basis:86.4px}
  .bean .brandrow.roasterhead{gap:12px}
+}
+
+
+/* Mobile-first bean cards: stable identity sizes, compact spacing, full names. */
+.bean .brandrow.roasterhead{margin-bottom:0;width:100%;box-sizing:border-box}
+.bean .roasterhead .brand{white-space:normal;text-overflow:clip;overflow:visible;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4}
+.bean .bname{margin:0;min-width:0;max-width:100%;font-size:22px;line-height:1.45;text-wrap:pretty}
+@media(max-width:767px){
+ .beans{grid-template-columns:minmax(0,1fr)}
+ .bean{gap:12px}
+ .bean .brandrow.roasterhead{gap:14px;align-items:center}
+ .bean .roastermark{width:93.6px;height:93.6px;flex:0 0 93.6px}
+ .bean .roasterhead .brand{font-size:24px}
+ .bean .beanmeta{gap:6px}
+ .bean .procpill{white-space:normal;overflow-wrap:anywhere}
+ .bean .subnote{word-break:keep-all;overflow-wrap:anywhere}
+ .bean .beanfoot{column-gap:12px;row-gap:10px}
+}
+@media(max-width:359px){
+ .bean .brandrow.roasterhead{gap:12px}
+ .bean .roastermark{width:86.4px;height:86.4px;flex-basis:86.4px}
 }
 
 </style>
@@ -957,7 +978,7 @@ ko:{appTitle:"카페 데니스 원두 노트 리스트",
  reqListTitle:"개별 요청 목록",reqNone:"접수된 요청이 없습니다.",reqDeleted:"요청이 삭제되었습니다",
  reqClearAll:"전체 삭제",reqClearConfirm:"모든 요청을 삭제할까요?",reqCount:"건",
  logoTitle:"로스팅 브랜드 로고·영어명 관리",
- logoDesc:"브랜드별 로고(PNG, 1:1 권장)와 영어 이름을 관리합니다. 영어명은 외국어 화면에서 표시됩니다.",
+ logoDesc:"로고는 512×512px PNG를 권장합니다. 가로형도 잘리지 않게 저장합니다. 기존 저해상도 로고는 원본을 다시 올려주세요. 영어명은 외국어 화면에 표시됩니다.",
  logoUpload:"로고 업로드",logoChange:"변경",logoNoBrands:"먼저 원두를 등록하면 브랜드 목록이 나타납니다.",
  logoSaved:"로고가 저장되었습니다",logoRemoved:"로고가 삭제되었습니다",logoErr:"PNG 이미지 파일만 올릴 수 있습니다",
  brandEnPh:"브랜드 영어명 (예: Momos Coffee)",brandEnSaved:"브랜드 영어명을 저장했습니다",
@@ -1701,14 +1722,18 @@ function compressLogo(file,cb){
   fr.onload=function(){
     var img=new Image();
     img.onload=function(){
-      var SZ=160;
+      // Keep original detail up to 512px; fit wide logos without cropping.
+      var SZ=Math.min(512,Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
       var cv=document.createElement("canvas");
       cv.width=SZ;cv.height=SZ;
       var ctx=cv.getContext("2d");
-      var side=Math.min(img.width,img.height);
-      var sx=(img.width-side)/2, sy=(img.height-side)/2;
+      if(!ctx){cb(null);return;}
+      var scale=Math.min(SZ/img.width,SZ/img.height);
+      var dw=img.width*scale,dh=img.height*scale;
       ctx.clearRect(0,0,SZ,SZ);
-      ctx.drawImage(img,sx,sy,side,side,0,0,SZ,SZ);
+      ctx.imageSmoothingEnabled=true;
+      ctx.imageSmoothingQuality="high";
+      ctx.drawImage(img,(SZ-dw)/2,(SZ-dh)/2,dw,dh);
       cb(cv.toDataURL("image/png"));
     };
     img.onerror=function(){cb(null);};
@@ -2686,9 +2711,9 @@ function setupReveal(app){
         var fromAbove=entry.boundingClientRect.top<0;
         var travel=(fromAbove?-1:1)*(mobile?52:88);
         el._scrollAnimation=el.animate([
-          {opacity:.12,transform:"translate3d("+(side*(mobile?14:28))+"px,"+travel+"px,0) scale(.88) rotate("+(side*1.8)+"deg)",filter:"blur(3px)"},
-          {opacity:1,transform:"translate3d(0,"+(fromAbove?5:-5)+"px,0) scale(1.015) rotate(0deg)",filter:"blur(0)",offset:.78},
-          {opacity:1,transform:"none",filter:"blur(0)"}
+          {opacity:.12,transform:"translate3d("+(side*(mobile?14:28))+"px,"+travel+"px,0) scale(.88) rotate("+(side*1.8)+"deg)"},
+          {opacity:1,transform:"translate3d(0,"+(fromAbove?5:-5)+"px,0) scale(1.015) rotate(0deg)",offset:.78},
+          {opacity:1,transform:"none"}
         ],{duration:mobile?900:1150,delay:Math.min(n++,3)*95,easing:"cubic-bezier(.18,.75,.22,1)",fill:"none"});
         el.classList.remove("scroll-flourish");
         void el.offsetWidth;
